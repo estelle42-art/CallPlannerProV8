@@ -1,0 +1,107 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Espace Manager</title><link rel="stylesheet" href="/style.css"/></head>
+<body><div class="app">
+<div class="sidebar">
+  <div class="logo">📞 CallPlanner PRO</div>
+  <div class="nav">
+    <a href="/dashboard.html" >📊 Dashboard KPI</a>
+    <a href="/calendar.html" >🗓️ Calendrier</a>
+    <a href="/manager.html" style="background:#1f2937">🧭 Manager</a>
+    <a href="/" >🏠 Accueil</a>
+    <button class="theme" onclick="toggleTheme()">🌓 Thème</button>
+  </div>
+</div><div class="content"><div class="topbar">Espace Manager</div><div class="container">
+<div class="grid2">
+  <div class="card"><h2>Unités</h2>
+    <div><input id="unitName" placeholder="Nom de l’unité"/> <button class="btn2" onclick="createUnit()">Créer</button></div>
+    <div id="unitList"></div>
+  </div>
+  <div class="card"><h2>Agents</h2>
+    <label>Unité : <select id="uAgents" onchange="loadAgents()"></select></label>
+    <div style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap">
+      <input id="fn" placeholder="Prénom"/> <input id="ln" placeholder="Nom"/>
+      <label><input type="checkbox" id="lc"/> Live chat</label>
+      <label>Capacité max/jour <input id="cap" type="number" min="1" value="4" style="width:80px"></label>
+      <button class="btn2" onclick="addAgent()">Ajouter</button>
+    </div>
+    <div style="margin:8px 0;"><input id="search" placeholder="Rechercher agent..." oninput="loadAgents()"/> <label><input type="checkbox" id="showInactive" onchange="loadAgents()"> Inclure inactifs</label></div>
+    <div id="agents"></div>
+    <button class="btn2" onclick="saveAgents()">Enregistrer</button>
+    <div style="margin-top:8px"><a class="btn" href="/api/export/agents" target="_blank" style="text-decoration:none;display:inline-block">Export CSV agents</a></div>
+  </div>
+</div>
+
+<div class="card"><h2>Évènements</h2>
+  <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:end">
+    <label>Unité : <select id="uEvt" onchange="fillAgentEvt()"></select></label>
+    <label>Agent : <select id="aEvt"></select></label>
+    <label>Type : <select id="tEvt"><option value="conge">Congé</option><option value="formation">Formation</option><option value="reunion">Réunion</option></select></label>
+    <label>Début : <input type="date" id="dStart"/></label>
+    <label>Fin : <input type="date" id="dEnd"/></label>
+    <label>Plages : <select id="sEvt" multiple size="5"><option value="T1">T1</option><option value="T2">T2</option><option value="T3">T3</option><option value="T4">T4</option><option value="T5">T5</option></select></label>
+    <label>Statut : <select id="stEvt"><option>proposé</option><option>validé</option><option>refusé</option></select></label>
+    <button class="btn2" onclick="creerEvent()">Ajouter</button>
+  </div>
+  <div id="events"></div>
+</div>
+
+<div class="card"><h2>Besoins TEL/CHAT</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+    <label>Mois : <input id="mois" type="month"/></label>
+    <label>Unité : <select id="uNeed"></select></label> <button class="btn" onclick="chargerBesoins()">Charger</button>
+    <button class="btn2" onclick="generer()">Générer alertes (unité)</button>
+    <a class="btn" href="#" id="expBesoins">Export CSV besoins</a>
+  </div>
+  <div id="besoins"></div>
+  <div style="margin-top:8px">
+    <h3>Dupliquer les besoins</h3>
+    <label>Source : <input id="src" type="month"/></label>
+    <label>Cible : <input id="dst" type="month"/></label>
+    <label>Unité (optionnel) : <select id="uCopy"></select></label>
+    <button class="btn2" onclick="dupliquer()">Dupliquer</button>
+  </div>
+  <div style="margin-top:8px"><label>Voir alertes : <select id="uAlerts" onchange="chargerAlertes()"></select></label>
+  <a class="btn3" href="#" id="expAlertes">Export CSV alertes</a></div>
+  <div id="alertes"></div>
+</div>
+
+<div class="card"><h2>Pointage (retards/absences)</h2>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end">
+    <label>Date : <input type="date" id="pDate"/></label>
+    <label>Unité : <select id="pUnit"></select></label>
+    <label>Plage : <select id="pSlot"><option>T1</option><option>T2</option><option>T3</option><option>T4</option><option>T5</option></select></label>
+    <label>Agents (id:statut; ex: 3:late;5:absent)</label>
+    <input id="pItems" placeholder="3:late;5:absent"/>
+    <button class="btn2" onclick="enregistrerPointage()">Enregistrer</button>
+    <span class="muted">Statuts : on_time, late, absent</span>
+  </div>
+</div>
+
+<script>
+function moisCourant(){const d=new Date();return d.toISOString().slice(0,7);}document.getElementById('mois').value=moisCourant();document.getElementById('src').value=moisCourant();document.getElementById('dst').value=moisCourant();
+async function fillUnits(ids){const r=await fetch('/api/units');const {units}=await r.json();(ids||[]).forEach(id=>{const s=document.getElementById(id);s.innerHTML='';units.forEach(u=>{const o=document.createElement('option');o.value=u.id;o.text=u.name;s.appendChild(o);});});renderUnitList();}
+async function renderUnitList(){const r=await fetch('/api/units');const {units}=await r.json();const box=document.getElementById('unitList');box.innerHTML=units.map(u=>`<div class="slot"><b>${u.name}</b><span class="badge">ID ${u.id}</span></div>`).join('');}
+async function createUnit(){const name=document.getElementById('unitName').value||'Nouvelle unité';await fetch('/api/units/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});await fillUnits(['uAgents','uEvt','uNeed','uAlerts','uCopy','pUnit']);alert('Unité créée');}
+
+async function loadAgents(){const r=await fetch('/api/agents');const {agents}=await r.json();const u=parseInt(document.getElementById('uAgents').value);const q=(document.getElementById('search').value||'').toLowerCase();const includeInactive=document.getElementById('showInactive').checked;const list=agents.filter(a=>a.unite===u && (includeInactive || a.actif)).filter(a=>(`${a.prenom} ${a.nom}`).toLowerCase().includes(q));
+  const el=document.getElementById('agents');el.innerHTML='<table><thead><tr><th>ID</th><th>Prénom</th><th>Nom</th><th>Live chat</th><th>Éviter</th><th>Cap/J</th><th>Actif</th></tr></thead><tbody>'+list.map(a=>`<tr><td>${a.id}</td><td><input id="fn_${a.id}" value="${a.prenom}"/></td><td><input id="ln_${a.id}" value="${a.nom}"/></td><td><input type="checkbox" id="lc_${a.id}" ${a.live_chat?'checked':''}></td><td><input id="av_${a.id}" value="${(a.eviter||[]).join(',')}"/></td><td><input type="number" id="cp_${a.id}" value="${a.capaciteMax}" style="width:80px"></td><td><input type="checkbox" id="ac_${a.id}" ${a.actif?'checked':''}></td></tr>`).join('')+'</tbody></table>';}
+async function addAgent(){const u=parseInt(document.getElementById('uAgents').value);const prenom=document.getElementById('fn').value||'Agent';const nom=document.getElementById('ln').value||'';const live_chat=document.getElementById('lc').checked;const capaciteMax=parseInt(document.getElementById('cap').value)||4;await fetch('/api/agents/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({unite:u,prenom,nom,live_chat,capaciteMax})});await loadAgents();alert('Agent ajouté');}
+async function saveAgents(){const r=await fetch('/api/agents');const {agents}=await r.json();const u=parseInt(document.getElementById('uAgents').value);const list=agents.filter(a=>a.unite===u).map(a=>{const ev=(document.getElementById('av_'+a.id).value||'').split(',').map(s=>s.trim()).filter(Boolean);return {id:a.id,prenom:document.getElementById('fn_'+a.id).value,nom:document.getElementById('ln_'+a.id).value,live_chat:document.getElementById('lc_'+a.id).checked,eviter:ev,actif:document.getElementById('ac_'+a.id).checked,capaciteMax:parseInt(document.getElementById('cp_'+a.id).value)||4};});await fetch('/api/agents/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agents:list})});alert('Agents mis à jour');}
+
+async function fillAgentEvt(){const r=await fetch('/api/agents');const {agents}=await r.json();const u=parseInt(document.getElementById('uEvt').value);const s=document.getElementById('aEvt');s.innerHTML='';agents.filter(a=>a.unite===u).forEach(a=>{let o=document.createElement('option');o.value=a.id;o.text=`${a.prenom} ${a.nom}`;s.appendChild(o);});}
+function valMulti(id){return Array.from(document.getElementById(id).selectedOptions).map(o=>o.value);}
+async function creerEvent(){const unite=parseInt(document.getElementById('uEvt').value);const agentId=parseInt(document.getElementById('aEvt').value);const type=document.getElementById('tEvt').value;const start=document.getElementById('dStart').value;const end=document.getElementById('dEnd').value;const slots=valMulti('sEvt');const statut=document.getElementById('stEvt').value;await fetch('/api/events/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agentId,unite,type,start,end,slots,statut})});alert('Évènement ajouté');lister();}
+async function lister(){const m=document.getElementById('mois').value;const r=await fetch('/api/events?mois='+m);const {events}=await r.json();const el=document.getElementById('events');el.innerHTML='<table><thead><tr><th>ID</th><th>Unité</th><th>Agent</th><th>Type</th><th>Début</th><th>Fin</th><th>Plages</th><th>Statut</th></tr></thead><tbody>'+events.map(e=>`<tr><td>${e.id}</td><td>${e.unite}</td><td>${e.agentId}</td><td>${e.type}</td><td>${e.start}</td><td>${e.end}</td><td>${e.slots.join(', ')}</td><td>${e.statut}</td></tr>`).join('')+'</tbody></table>';}
+async function chargerBesoins(){const m=document.getElementById('mois').value;const u=parseInt(document.getElementById('uNeed').value);const r=await fetch('/api/besoins?mois='+m+'&unite='+u);const {besoins}=await r.json();const el=document.getElementById('besoins');el.innerHTML='<table><thead><tr><th>Plage</th><th>Requis TEL</th><th>Requis CHAT</th><th></th></tr></thead><tbody>'+['T1','T2','T3','T4','T5'].map(code=>{const x=besoins[code];return `<tr><td>${code}</td><td><input id="t_${code}" type="number" value="${x.tel}" style="width:80px"></td><td><input id="c_${code}" type="number" value="${x.chat}" style="width:80px"></td><td><button class="btn" onclick="save('${code}')">Sauver</button></td></tr>`;}).join('')+'</tbody></table>';}
+async function save(code){const m=document.getElementById('mois').value;const u=parseInt(document.getElementById('uNeed').value);const tel=parseInt(document.getElementById('t_'+code).value);const chat=parseInt(document.getElementById('c_'+code).value);await fetch('/api/besoins',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mois:m,unite:u,code,tel,chat})});alert('OK');}
+async function generer(){const m=document.getElementById('mois').value;const u=parseInt(document.getElementById('uNeed').value);await fetch('/api/generer_unite',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mois:m,unite:u})});alert('Alertes recalculées');chargerAlertes();}
+async function dupliquer(){const src=document.getElementById('src').value;const dst=document.getElementById('dst').value;const uVal=document.getElementById('uCopy').value;const unite=uVal?parseInt(uVal):null;await fetch('/api/besoins/dupliquer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:src,cible:dst,unite})});alert('Besoins dupliqués');}
+async function chargerAlertes(){const m=document.getElementById('mois').value;const u=parseInt(document.getElementById('uAlerts').value);const r=await fetch('/api/alertes?mois='+m+'&unite='+u);const {alertes}=await r.json();const el=document.getElementById('alertes');if(!alertes.length){el.innerHTML='<p class="muted">Aucune alerte.</p>';return;}el.innerHTML=alertes.map(a=>`<div class="slot"><div><b>${a.type}</b> — ${a.message}</div><span class="badge">U${a.unite}</span></div>`).join('');}
+async function enregistrerPointage(){const dateISO=document.getElementById('pDate').value;const unite=parseInt(document.getElementById('pUnit').value);const slot=document.getElementById('pSlot').value;const raw=document.getElementById('pItems').value||'';const items=raw.split(';').map(x=>x.trim()).filter(Boolean).map(pair=>{const [id,st]=pair.split(':');return {agentId:parseInt(id),status:(st||'on_time')};});await fetch('/api/pointage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({dateISO,unite,slot,items})});alert('Pointage enregistré');}
+document.getElementById('expBesoins').addEventListener('click',e=>{e.preventDefault();const m=document.getElementById('mois').value;window.open('/api/export/besoins?mois='+m,'_blank');});
+document.getElementById('expAlertes').addEventListener('click',e=>{e.preventDefault();const m=document.getElementById('mois').value;window.open('/api/export/alertes?mois='+m,'_blank');});
+fillUnits(['uAgents','uEvt','uNeed','uAlerts','uCopy','pUnit']);loadAgents();lister();chargerBesoins();chargerAlertes();fillAgentEvt();
+</script>
+</div></div></div>
+<script>function toggleTheme(){const r=document.documentElement;r.setAttribute('data-theme',(r.getAttribute('data-theme')==='dark')?'light':'dark');localStorage.setItem('theme',r.getAttribute('data-theme'));}document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'light');</script>
+</body></html>

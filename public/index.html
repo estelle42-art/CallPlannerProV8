@@ -1,0 +1,18 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Accueil</title><link rel="stylesheet" href="/style.css"/></head>
+<body><div class="app">
+<div class="sidebar">
+  <div class="logo">📞 CallPlanner PRO</div>
+  <div class="nav">
+    <a href="/dashboard.html" >📊 Dashboard KPI</a>
+    <a href="/calendar.html" >🗓️ Calendrier</a>
+    <a href="/manager.html" >🧭 Manager</a>
+    <a href="/" style="background:#1f2937">🏠 Accueil</a>
+    <button class="theme" onclick="toggleTheme()">🌓 Thème</button>
+  </div>
+</div><div class="content"><div class="topbar">Accueil</div><div class="container">
+<div class="card"><h2>Bienvenue</h2>
+<p>Version v8 (démo) — Sidebar professionnelle, Dashboard KPI, Calendrier coloré, Manager complet, exports CSV, duplication, pointage & alertes visibles par tous.</p></div>
+</div></div></div>
+<script>function toggleTheme(){const r=document.documentElement;r.setAttribute('data-theme',(r.getAttribute('data-theme')==='dark')?'light':'dark');localStorage.setItem('theme',r.getAttribute('data-theme'));}document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'light');</script>
+</body></html>

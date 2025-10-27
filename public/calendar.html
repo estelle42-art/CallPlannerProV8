@@ -1,0 +1,24 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Calendrier par unité</title><link rel="stylesheet" href="/style.css"/></head>
+<body><div class="app">
+<div class="sidebar">
+  <div class="logo">📞 CallPlanner PRO</div>
+  <div class="nav">
+    <a href="/dashboard.html" >📊 Dashboard KPI</a>
+    <a href="/calendar.html" style="background:#1f2937">🗓️ Calendrier</a>
+    <a href="/manager.html" >🧭 Manager</a>
+    <a href="/" >🏠 Accueil</a>
+    <button class="theme" onclick="toggleTheme()">🌓 Thème</button>
+  </div>
+</div><div class="content"><div class="topbar">Calendrier par unité</div><div class="container">
+<div class="card"><label>Mois : <input id="mois" type="month"/></label> <label>Unité : <select id="u"></select></label> <button class="btn" onclick="charger()">Charger</button></div>
+<div id="wrap" class="card"></div>
+<script>
+async function fillUnits(selId){const r=await fetch('/api/units');const {units}=await r.json();const s=document.getElementById(selId);s.innerHTML='';units.forEach(u=>{const o=document.createElement('option');o.value=u.id;o.text=u.name;s.appendChild(o);});}
+function moisCourant(){const d=new Date();return d.toISOString().slice(0,7);}document.getElementById('mois').value=moisCourant();fillUnits('u');
+function colorBy(p){if(p>=0.95)return 'color-ok'; if(p>=0.75)return 'color-warn'; return 'color-bad';}
+async function charger(){const m=document.getElementById('mois').value;const u=parseInt(document.getElementById('u').value);const r=await fetch('/api/calendar?mois='+m+'&unite='+u);const {days}=await r.json();const [Y,M]=m.split('-').map(Number);const grid=document.createElement('div');grid.style.display='grid';grid.style.gridTemplateColumns='repeat(7,1fr)';grid.style.gap='8px';const start=new Date(Y,M-1,1).getDay();for(let i=0;i<start;i++){const d=document.createElement('div');d.className='slot';d.style.minHeight='100px';d.style.opacity='.5';grid.appendChild(d);}days.forEach(day=>{const d=document.createElement('div');d.className='slot';d.style.flexDirection='column';d.style.alignItems='stretch';const num=parseInt(day.date.split('-')[2]);let html='<div><b>'+num+'</b></div>';['T1','T2','T3','T4','T5'].forEach(t=>{const s=day.slots[t];const pcTel=s.need_tel? s.has_tel/s.need_tel : 1;const pcChat=s.need_chat? s.has_chat/s.need_chat : 1;html+=`<div style="margin:6px 0;"><span class="tag tel">TEL ${s.has_tel}/${s.need_tel}</span><div class="bar"><span class="${colorBy(pcTel)}" style="width:${Math.min(100,Math.round(pcTel*100))}%"></span></div><span class="tag chat">CHAT ${s.has_chat}/${s.need_chat}</span><div class="bar"><span class="${colorBy(pcChat)}" style="width:${Math.min(100,Math.round(pcChat*100))}%"></span></div></div>`;});d.innerHTML=html;grid.appendChild(d);});const w=document.getElementById('wrap');w.innerHTML='';w.appendChild(grid);}charger();
+</script>
+</div></div></div>
+<script>function toggleTheme(){const r=document.documentElement;r.setAttribute('data-theme',(r.getAttribute('data-theme')==='dark')?'light':'dark');localStorage.setItem('theme',r.getAttribute('data-theme'));}document.documentElement.setAttribute('data-theme',localStorage.getItem('theme')||'light');</script>
+</body></html>
